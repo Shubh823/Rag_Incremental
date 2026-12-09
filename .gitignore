@@ -1,0 +1,11 @@
+.env
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+storage/chroma_db/
+storage/cache/
+storage/checkpoints/
+*.db
+/data
+.venv
+storage/chroma_db/
