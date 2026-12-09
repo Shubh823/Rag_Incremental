@@ -41,6 +41,7 @@ def index_documents(chunks):
             for key, value in chunk.metadata.items()
             if value is not None
         }
+        metadata["chunk_id"] = chunk_id
 
         documents.append(
             Document(

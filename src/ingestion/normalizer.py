@@ -2,7 +2,7 @@
 import re
 
 
-def normalise_documents(documents):
+def normalize_documents(documents):
 
     cleaned_documents = []
 

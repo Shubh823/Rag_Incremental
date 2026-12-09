@@ -9,7 +9,7 @@ def tokenize(text):
     return re.findall(r"\w+", text.lower())
 
 
-def bm25_search(question, top_k=8):
+def bm25_search(question, top_k=5):
 
     vector_store = get_vector_store()
 

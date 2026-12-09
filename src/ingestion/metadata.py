@@ -4,7 +4,7 @@ from pathlib import Path
 
 METADATA_FOLDER = Path(__file__).resolve().parents[2] / "data" / "metadata"
 
-def validate_metadata(documents):
+def attach_metadata(documents):
     with open(METADATA_FOLDER / "document_metadata.json", "r", encoding="utf-8") as file:
         metadata_list = json.load(file)
 

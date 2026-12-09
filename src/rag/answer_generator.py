@@ -5,13 +5,16 @@ from pydantic import BaseModel, Field
 from langchain_google_genai import ChatGoogleGenerativeAI
 from src.rag.prompts import RAG_PROMPT
 
+
 PROJECT_FOLDER = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_FOLDER / ".env")
 
 
 class RAGAnswer(BaseModel):
-    answer: str = Field(description="Answer based only on the context.")
-    abstained: bool = Field(description="Whether the context is insufficient.")
+    answer: str = Field(
+        description="Answer based on conversation history and available documents."
+    )
+
 
 
 llm = ChatGoogleGenerativeAI(
@@ -22,23 +25,29 @@ llm = ChatGoogleGenerativeAI(
 structured_llm = llm.with_structured_output(RAGAnswer)
 
 
-def generate_answer(question, documents):
+def generate_answer(question, documents, history=None):
 
-    if not documents:
-        return "I don't have enough information to answer this question."
-
+    # Prepare document context
     context = "\n\n".join(
         doc.page_content for doc in documents
-    )
+    ) if documents else ""
 
+    # Prepare conversation history
+    history_text = ""
+
+    if history:
+        history_text = "\n".join(
+            f"{message['role']}: {message['content']}"
+            for message in history
+        )
+
+    # Generate answer using history and retrieved documents
     response = structured_llm.invoke(
         RAG_PROMPT.format(
+            history=history_text,
             context=context,
             question=question
         )
     )
-
-    if response.abstained:
-        return "I don't have enough information to answer this question."
 
     return response.answer

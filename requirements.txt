@@ -6,3 +6,6 @@ chromadb
 python-dotenv
 pytest
 rank-bm25
+fastapi
+langchain 
+langchain-google-genai
