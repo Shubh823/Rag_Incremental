@@ -5,3 +5,4 @@ langchain-chroma
 chromadb
 python-dotenv
 pytest
+rank-bm25
