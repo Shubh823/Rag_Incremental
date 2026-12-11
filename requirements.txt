@@ -9,3 +9,9 @@ rank-bm25
 fastapi
 langchain 
 langchain-google-genai
+langchain_experimental
+langgraph-checkpoint-sqlite
+streamlit 
+requests
+sqlalchemy
+itsdangerous

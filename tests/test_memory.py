@@ -1,60 +1,53 @@
-
-from src.memory.conversation import (
-    add_message,
-    get_history,
-    clear_history
+from src.memory.chat_store import (
+    create_chat,
+    save_chat_message,
+    get_chat_messages,
+    get_chats
 )
 
 
 def test_save_and_get_messages():
-    session_id = "test_memory_1"
 
-    clear_history(session_id)
+    chat_id = create_chat("test_user_1", "Test Chat")
 
-    add_message(session_id, "user", "My name is Shubham.")
-    add_message(session_id, "assistant", "Hello Shubham!")
+    save_chat_message(
+        "test_user_1",
+        chat_id,
+        "user",
+        "Hello"
+    )
 
-    history = get_history(session_id)
+    messages = get_chat_messages("test_user_1", chat_id)
 
-    assert len(history) == 2
-    assert history[0]["content"] == "My name is Shubham."
-    assert history[1]["content"] == "Hello Shubham!"
-
-    clear_history(session_id)
+    assert messages == [
+        {"role": "user", "content": "Hello"}
+    ]
 
 
 def test_session_isolation():
-    session_a = "test_session_a"
-    session_b = "test_session_b"
 
-    clear_history(session_a)
-    clear_history(session_b)
+    chat_id = create_chat("test_user_1", "Private Chat")
 
-    add_message(session_a, "user", "My claim ID is CLM-1001.")
-    add_message(session_b, "user", "My claim ID is CLM-1002.")
+    save_chat_message(
+        "test_user_1",
+        chat_id,
+        "user",
+        "Private message"
+    )
 
-    history_a = get_history(session_a)
-    history_b = get_history(session_b)
+    # Another user cannot access this chat
+    messages = get_chat_messages("test_user_2", chat_id)
 
-    assert "CLM-1001" in history_a[0]["content"]
-    assert "CLM-1002" in history_b[0]["content"]
-
-    assert "CLM-1002" not in history_a[0]["content"]
-    assert "CLM-1001" not in history_b[0]["content"]
-
-    clear_history(session_a)
-    clear_history(session_b)
+    assert messages == []
 
 
-def test_clear_history():
-    session_id = "test_memory_clear"
+def test_get_chats():
 
-    clear_history(session_id)
+    chat_id = create_chat("test_user_3", "Insurance Chat")
 
-    add_message(session_id, "user", "Test message")
+    chats = get_chats("test_user_3")
 
-    clear_history(session_id)
-
-    history = get_history(session_id)
-
-    assert history == []
+    assert chat_id in [
+        chat["chat_id"]
+        for chat in chats
+    ]

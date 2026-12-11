@@ -1,29 +1,36 @@
-import re
+from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
-from rank_bm25 import BM25Okapi
 
 from src.ingestion.indexer import get_vector_store
 
 
-def tokenize(text):
-    return re.findall(r"\w+", text.lower())
-
-
-def bm25_search(question, top_k=5):
+def bm25_search(question, top_k=5, allowed_access=None):
 
     vector_store = get_vector_store()
 
-    # Get all existing chunks from ChromaDB.
-    stored_data = vector_store.get(
-        include=["documents", "metadatas"]
-    )
+    # Normal RAG: all documents
+    if allowed_access is None:
+        stored_data = vector_store.get(
+            include=["documents", "metadatas"]
+        )
+
+    else:
+        # Unknown role: no access
+        if not allowed_access:
+            return []
+
+        # LangGraph: only permitted documents
+        stored_data = vector_store.get(
+            where={"access_level": {"$in": allowed_access}},
+            include=["documents", "metadatas"]
+        )
 
     documents = []
 
     for i, content in enumerate(stored_data["documents"]):
-        metadata = stored_data["metadatas"][i]
 
-        # Preserve the original Chroma chunk ID.
+        metadata = stored_data["metadatas"][i].copy()
+
         metadata["chunk_id"] = stored_data["ids"][i]
 
         documents.append(
@@ -33,28 +40,19 @@ def bm25_search(question, top_k=5):
             )
         )
 
-    # Prepare documents for BM25.
-    tokenized_documents = [
-        tokenize(doc.page_content)
-        for doc in documents
-    ]
+    if not documents:
+        return []
 
-    bm25 = BM25Okapi(tokenized_documents)
+    # Create LangChain BM25 retriever
+    retriever = BM25Retriever.from_documents(documents)
 
-    # Search using the question.
-    tokenized_question = tokenize(question)
-    scores = bm25.get_scores(tokenized_question)
+    retriever.k = top_k
 
-    # Get the indexes of the top results.
-    ranked_indexes = sorted(
-        range(len(scores)),
-        key=lambda i: scores[i],
-        reverse=True
-    )[:top_k]
-
-    results = []
-
-    for index in ranked_indexes:
-        results.append(documents[index])
+    # Retrieve matching documents
+    results = retriever.invoke(question)
 
     return results
+
+
+
+results = bm25_search("motor insurance coverage")

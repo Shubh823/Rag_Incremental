@@ -1,0 +1,267 @@
+
+ANSWER EVALUATION
+------------------------------------------------------------
+
+Question ID: Q01
+Question: What documents are required when registering a new motor claim?
+
+Expected Answer Facts:
+- claim notification
+- policy number
+- incident date
+- vehicle details
+
+Generated Answer:
+To register a new motor claim, you will generally need to provide the following information and documents: 1. Claim notification and policy details (policy number or schedule). 2. Vehicle registration and driving licence details. 3. Incident details, including the date, approximate time, location, and a description of what happened. 4. Claimant contact details. 5. Photographs of the damage (including front, rear, sides, close-ups, and a wider view showing the vehicle context, if available). 6. Police report or official reference (required for theft, third-party injuries, or where required by law or investigation). If you're ready to register a claim or have any specific questions about these requirements, feel free to let me know!
+
+------------------------------------------------------------
+
+Question ID: Q02
+Question: What photographs should be collected for accident damage?
+
+Expected Answer Facts:
+- four-side views
+- close-up damage photos
+- claim ID linkage
+
+Generated Answer:
+For accident damage, you should collect the following photographs where available: 1. Full views of the front, rear, left, and right sides of the vehicle. 2. Close-up photographs of each damaged area. 3. Wider-angle shots showing the damaged area in the context of the overall vehicle. Ensuring that all images are clear and readable will help with the initial claim assessment!
+
+------------------------------------------------------------
+
+Question ID: Q03
+Question: What must be checked before a surveyor is assigned?
+
+Expected Answer Facts:
+- policy lookup
+- incident date and period
+- photos and damage description
+
+Generated Answer:
+Before a surveyor is assigned to a claim, the following pre-assignment checks must be completed:
+
+1. Confirm that the claim ID and policy lookup result are available.
+2. Check the incident date against the policy period, referring any exceptions for review.
+3. Review available photographs and the damage description.
+4. Confirm claimant availability and their preferred inspection location.
+5. Identify whether a specialist inspection is required.
+
+------------------------------------------------------------
+
+Question ID: Q04
+Question: Does third-party-only cover damage to the policyholder's own vehicle?
+
+Expected Answer Facts:
+- no own-damage cover
+
+Generated Answer:
+No, third-party-only insurance does not cover damage to your own vehicle. It only covers your legal liability for injury to third parties or damage to third-party property.
+
+------------------------------------------------------------
+
+Question ID: Q05
+Question: When may accidental front bumper damage be considered under comprehensive cover?
+
+Expected Answer Facts:
+- active policy period
+- sudden accidental event
+- subject to exclusions and inspection
+
+Generated Answer:
+Accidental front bumper damage may be considered under comprehensive cover if it is caused by a sudden external event, such as a front-bumper impact in a road collision, during the active policy period. Coverage is subject to a vehicle inspection, policy conditions, applicable deductibles, and exclusions (such as wear and tear, rust, gradual deterioration, or pre-existing damage).
+
+------------------------------------------------------------
+
+Question ID: Q06
+Question: How does the sample policy treat wear and tear?
+
+Expected Answer Facts:
+- excluded
+
+Generated Answer:
+Under the policy, wear and tear is explicitly excluded from coverage. The policy specifies that normal wear and tear, rust, gradual deterioration, and pre-existing damage are not considered accidental events, and therefore any loss or damage arising from them is not covered.
+
+------------------------------------------------------------
+
+Question ID: Q07
+Question: What happens if the incident occurs after the policy expiry date?
+
+Expected Answer Facts:
+- outside policy period
+- not active for incident date
+
+Generated Answer:
+If an incident occurs after the policy expiry date, it falls outside the recorded policy period and is not covered. Please note that receiving a renewal quotation or payment reminder does not automatically extend your coverage—the renewed policy must show a new effective period covering the incident date.
+
+------------------------------------------------------------
+
+Question ID: Q08
+Question: What documents are needed for a theft claim?
+
+Expected Answer Facts:
+- authority or police report
+- vehicle registration
+- keys information where available
+
+Generated Answer:
+To process a theft claim, you will generally need to provide the following documents and details: 1. A police report or authority acknowledgement/reference number. 2. Vehicle registration and policy schedule details. 3. Information about the vehicle keys (where available). 4. Driving licence details, an incident description, and claim notification information. Please let me know if you need help with any specific part of the claims process!
+
+------------------------------------------------------------
+
+Question ID: Q09
+Question: What are the sample deductible and plastic-parts depreciation values?
+
+Expected Answer Facts:
+- INR 2000 standard deductible
+- 10 percent plastic parts
+
+Generated Answer:
+Based on the available policy context, the standard own-damage deductible is INR 2,000 per claim (unless a policy-specific schedule specifies otherwise). The depreciation rate applied to eligible replaced plastic parts is 10%.
+
+------------------------------------------------------------
+
+Question ID: Q10
+Question: How should a missing required document be handled?
+
+Expected Answer Facts:
+- pending documents
+- request missing information
+- record audit
+
+Generated Answer:
+When a required or mandatory document is missing during claim handling, you should record the missing evidence and set the claim status to "pending_documents". Missing mandatory evidence or policy documents also serves as an indicator for review, meaning the claim may need to be referred for further review or additional information requested before the assessment can proceed.
+
+------------------------------------------------------------
+
+Question ID: Q11
+Question: What are the steps for validating a repair estimate?
+
+Expected Answer Facts:
+- validate vehicle/damage/severity
+- rate card
+- record assumptions
+
+Generated Answer:
+To validate an indicative repair estimate, follow these steps:
+
+1. **Confirm basic details:** Ensure that the vehicle type, damage type, and damage severity are present.
+2. **Generate line items:** Use the approved repair rate card to create line items.
+3. **Check quantities and hours:** Make sure part quantities and labour hours are non-negative.
+4. **Apply policy rules:** Apply depreciation and deductible rules only when the applicable policy schedule is available.
+5. **Record documentation details:** Note down any assumptions, exclusions, and whether the estimate is preliminary.
+
+Additionally, ensure consistency so that identical tool inputs and rate-card versions yield the same total. If any required part or rate is missing, the estimate should be referred for review rather than inventing a price.
+
+------------------------------------------------------------
+
+Question ID: Q12
+Question: Can an old historical claim outcome determine coverage for a new claim?
+
+Expected Answer Facts:
+- no
+- historical case is context only
+- verify current policy
+
+Generated Answer:
+No, historical claim outcomes cannot determine coverage for a new claim. Historical claims serve only as examples and are not authoritative sources for policy rules or coverage decisions. Every new claim must be assessed individually based on its own specific facts, current policy terms, and evaluation by an authorized reviewer.
+
+------------------------------------------------------------
+
+Question ID: Q13
+Question: What should happen if claim dates and photographs conflict?
+
+Expected Answer Facts:
+- record indicator
+- human review
+- do not label fraud
+
+Generated Answer:
+If there are conflicting claim dates or if damage descriptions conflict with photographs, the claim should be escalated and referred to a reviewer for additional scrutiny. If photographs are insufficient or clear evidence is needed, a physical inspection of the vehicle may also be arranged.
+
+------------------------------------------------------------
+
+Question ID: Q14
+Question: What evidence is expected for fire damage?
+
+Expected Answer Facts:
+- photographs
+- authority report where available
+- inspection findings
+
+Generated Answer:
+For fire damage claims, the standard evidence expected includes:
+
+1. Detailed photographs of the damaged areas, as well as wider views showing the vehicle context.
+2. A fire-service or authority report, where available.
+3. Detailed inspection findings.
+4. Standard claim details, including the vehicle registration, policy schedule, incident description, date, and approximate time.
+
+------------------------------------------------------------
+
+Question ID: Q15
+Question: What is the process for surveyor assignment?
+
+Expected Answer Facts:
+- pre-assignment checklist
+- assign from roster
+- record assignment
+
+Generated Answer:
+Before assigning a surveyor, the following pre-assignment checks are completed:
+
+1. Confirm the claim ID and policy lookup result are available.
+2. Check the incident date against the policy period (referring any exceptions for review).
+3. Review the damage description and available photographs.
+4. Confirm the claimant's availability and preferred inspection location.
+5. Determine if a specialist inspection is required.
+
+Once pre-checks are complete, the assignment process involves:
+
+1. **Assigning the Surveyor:** Select a surveyor based on service region and current workload.
+2. **Recording Details:** Log the surveyor ID, assignment timestamp, and expected inspection date.
+3. **Sharing Evidence:** Make the evidence pack available through the authorized claims workflow.
+4. **Updating Status:** Update the claim status to `surveyor_assigned`.
+5. **Arranging Inspection:** Schedule a physical inspection if photographs are insufficient or an inspection is required.
+
+Please note that surveyor assignment is an operational step and does not mean the claim is approved or payable.
+
+------------------------------------------------------------
+
+Question ID: Q16
+Question: What does policy cancellation mean for an incident after cancellation?
+
+Expected Answer Facts:
+- cancellation effective date
+- may affect policy status
+
+Generated Answer:
+If a policy is cancelled before the date of an incident, that incident falls outside the active coverage period. Under our policy rules, coverage is only effective between the policy's start and end dates/times, so a recorded cancellation effective date prior to the incident means the policy was not active at the time of the event.
+
+------------------------------------------------------------
+
+Question ID: Q17
+Question: What does a deductible do to the admissible amount?
+
+Expected Answer Facts:
+- reduces payable admissible amount
+- does not convert excluded loss to covered loss
+
+Generated Answer:
+A deductible reduces the payable admissible amount. It is applied to the assessed admissible amount for a claim, meaning that amount is subtracted from what the policy pays out.
+
+------------------------------------------------------------
+
+Question ID: Q18
+Question: Summarise historical case HIST-006 and explain whether it creates a binding rule.
+
+Expected Answer Facts:
+- engine failure
+- no accidental event documented
+- historical context only
+
+Generated Answer:
+Here is a summary of historical case HIST-006: It was a motor insurance claim under a comprehensive policy dated May 11, 2026, involving engine failure, with an estimated repair cost of INR 40,000 to 80,000. The claim was excluded after assessment because no accidental event was documented, and the mechanical-breakdown exclusion applied. As for whether this case creates a binding rule: No, historical claims serve as past examples only and are never authoritative sources or binding precedents for policy rules or coverage decisions.
+
+------------------------------------------------------------
+
+Answer generation evaluation completed!

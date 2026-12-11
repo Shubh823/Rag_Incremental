@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -7,15 +6,36 @@ from src.rag.answer_generator import generate_answer
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parents[2]
-QUESTIONS_PATH = PROJECT_FOLDER / "data" / "evaluation" / "rag_golden_questions.json"
+
+QUESTIONS_PATH = (
+    PROJECT_FOLDER / "data" / "evaluation" / "rag_golden_questions.json"
+)
+
+# Create reports folder if it doesn't exist
+REPORTS_FOLDER = PROJECT_FOLDER / "reports"
+REPORTS_FOLDER.mkdir(exist_ok=True)
+
+REPORT_PATH = REPORTS_FOLDER / "answer_evaluation.txt"
 
 
+# Store report lines
+report = []
+
+
+# Print to terminal and save to report
+def log(message=""):
+    print(message)
+    report.append(str(message))
+
+
+# Load evaluation questions
 with open(QUESTIONS_PATH, "r", encoding="utf-8") as file:
     questions = json.load(file)
 
 
-print("\nANSWER EVALUATION")
-print("-" * 60)
+log("\nANSWER EVALUATION")
+log("-" * 60)
+
 
 for item in questions:
 
@@ -33,16 +53,28 @@ for item in questions:
     # Generate answer using retrieved context
     answer = generate_answer(question, documents)
 
-    print(f"\nQuestion ID: {question_id}")
-    print(f"Question: {question}")
+    # Display and store results
+    log(f"\nQuestion ID: {question_id}")
+    log(f"Question: {question}")
 
-    print("\nExpected Answer Facts:")
+    log("\nExpected Answer Facts:")
+
     for fact in expected_facts:
-        print("-", fact)
+        log(f"- {fact}")
 
-    print("\nGenerated Answer:")
-    print(answer)
+    log("\nGenerated Answer:")
+    log(answer)
 
-    print("\n" + "-" * 60)
+    log("\n" + "-" * 60)
 
-print("\nAnswer generation evaluation completed!")
+
+log("\nAnswer generation evaluation completed!")
+
+
+# Save evaluation report
+REPORT_PATH.write_text(
+    "\n".join(report),
+    encoding="utf-8"
+)
+
+print(f"\nReport saved successfully: {REPORT_PATH}")

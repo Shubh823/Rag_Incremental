@@ -1,0 +1,141 @@
+
+RETRIEVAL EVALUATION
+--------------------------------------------------
+
+Question ID: Q01
+Retrieved Sources: ['SOP-001', 'SOP-002', 'POL-001', 'POL-004', 'POL-006']
+Matched Sources: ['SOP-001']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q02
+Retrieved Sources: ['SOP-002', 'POL-003', 'POL-001', 'POL-002']
+Matched Sources: ['SOP-002']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q03
+Retrieved Sources: ['SOP-003', 'POL-006', 'SOP-002', 'SOP-005', 'HIST-001', 'SOP-001']
+Matched Sources: ['SOP-003']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q04
+Retrieved Sources: ['POL-002', 'HIST-003', 'POL-001', 'POL-003']
+Matched Sources: ['POL-002']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q05
+Retrieved Sources: ['POL-001', 'POL-003', 'HIST-001', 'HIST-002', 'POL-004']
+Matched Sources: ['POL-001', 'POL-003']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q06
+Retrieved Sources: ['POL-001', 'POL-003', 'POL-006', 'POL-005', 'POL-002']
+Matched Sources: ['POL-001', 'POL-003']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q07
+Retrieved Sources: ['POL-006', 'SOP-001', 'POL-003', 'POL-004', 'POL-001', 'POL-002']
+Matched Sources: ['POL-006']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q08
+Retrieved Sources: ['POL-004', 'HIST-004', 'POL-001', 'SOP-002', 'SOP-003']
+Matched Sources: ['POL-004', 'SOP-002']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q09
+Retrieved Sources: ['POL-005', 'POL-001', 'SOP-004', 'SOP-003', 'POL-003']
+Matched Sources: ['POL-005']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q10
+Retrieved Sources: ['SOP-002', 'SOP-001', 'POL-001', 'POL-004', 'SOP-005', 'POL-002', 'POL-006']
+Matched Sources: ['SOP-001', 'SOP-005']
+Recall@8: 1.00
+First Relevant Rank: 2
+Reciprocal Rank: 0.50
+
+Question ID: Q11
+Retrieved Sources: ['SOP-004', 'HIST-003', 'SOP-003', 'SOP-002', 'POL-001']
+Matched Sources: ['SOP-004']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q12
+Retrieved Sources: ['HIST-003', 'SOP-001', 'HIST-006', 'POL-006', 'HIST-005', 'HIST-002', 'HIST-001', 'HIST-004']
+Matched Sources: ['HIST-001']
+Recall@8: 0.50
+First Relevant Rank: 7
+Reciprocal Rank: 0.14
+
+Question ID: Q13
+Retrieved Sources: ['SOP-005', 'SOP-002', 'POL-001', 'POL-002', 'SOP-001', 'POL-006']
+Matched Sources: ['SOP-005']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q14
+Retrieved Sources: ['HIST-007', 'SOP-002', 'POL-004', 'SOP-003', 'SOP-005']
+Matched Sources: ['POL-004']
+Recall@8: 1.00
+First Relevant Rank: 3
+Reciprocal Rank: 0.33
+
+Question ID: Q15
+Retrieved Sources: ['SOP-003', 'HIST-001', 'SOP-002', 'POL-002', 'HIST-005', 'POL-001', 'HIST-008']
+Matched Sources: ['SOP-003']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q16
+Retrieved Sources: ['POL-006', 'POL-003', 'SOP-003', 'POL-004', 'POL-002', 'POL-001']
+Matched Sources: ['POL-006']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Question ID: Q17
+Retrieved Sources: ['POL-001', 'POL-005', 'POL-003', 'HIST-001']
+Matched Sources: ['POL-005']
+Recall@8: 1.00
+First Relevant Rank: 2
+Reciprocal Rank: 0.50
+
+Question ID: Q18
+Retrieved Sources: ['HIST-006', 'HIST-003', 'SOP-005', 'HIST-001', 'SOP-003', 'HIST-007', 'SOP-001', 'HIST-008']
+Matched Sources: ['HIST-006']
+Recall@8: 1.00
+First Relevant Rank: 1
+Reciprocal Rank: 1.00
+
+Q19: Unanswerable question - Skipped
+
+Q20: Unanswerable question - Skipped
+
+==================================================
+FINAL RETRIEVAL EVALUATION
+==================================================
+Evaluated Questions: 18
+Average Recall@8: 0.9722
+Average Recall@8 (%): 97.22%
+Mean Reciprocal Rank (MRR): 0.8598

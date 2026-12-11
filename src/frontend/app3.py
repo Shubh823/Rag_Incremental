@@ -1,0 +1,445 @@
+"""Northstar KnowledgeHub. Start FastAPI, then streamlit run src/frontend/app.py."""
+import html
+from datetime import date
+
+import requests
+import streamlit as st
+
+API = "http://127.0.0.1:8000"
+OFFICER, REVIEWER = "user_01", "reviewer_01"
+st.set_page_config(page_title="Northstar KnowledgeHub", page_icon="🛡️", layout="wide")
+
+st.markdown("""
+<style>
+:root{--ink:#172b48;--muted:#64748b;--line:#e3eaf3;--accent:#2563eb}
+.stApp{background:#f6f8fc;color:var(--ink)}
+.block-container{max-width:1320px;padding-top:1.6rem;padding-bottom:3rem}
+h1,h2,h3{color:#183253!important;letter-spacing:-.025em}
+section[data-testid="stSidebar"]{background:#142743}
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#e6effc}
+section[data-testid="stSidebar"] hr{border-color:#39516d}
+section[data-testid="stSidebar"] [role="radiogroup"] label{border-radius:8px;padding:3px 6px}
+section[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#284364}
+[data-testid="stMetric"]{background:white;border:1px solid var(--line);padding:17px;border-radius:14px}
+[data-testid="stMetricValue"]{color:#193b64;font-weight:750}
+[data-testid="stVerticalBlockBorderWrapper"]>div{border-radius:14px!important;border-color:var(--line)!important}
+.stButton button,.stFormSubmitButton button{border-radius:9px;font-weight:650;min-height:40px}
+.stButton button[kind="primary"],.stFormSubmitButton button[kind="primary"]{background:#2563eb;color:white;border:1px solid #2563eb}
+[data-testid="stChatMessage"]{background:white;border:1px solid var(--line);border-radius:12px}
+[data-testid="stChatMessage"][aria-label*="assistant"]{background:#edf4ff}
+[data-testid="stForm"]{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.hero{background:linear-gradient(110deg,#172f51,#245da3);padding:25px 30px;border-radius:16px;color:white;margin-bottom:23px}
+.hero h1{color:white!important;margin:6px 0;font-size:1.85rem}
+.hero p{color:#e0edff;margin:0}
+.hero small{color:#b6d8ff;text-transform:uppercase;letter-spacing:.1em;font-weight:750}
+.brand{font-size:23px;font-weight:800;color:#fff}.brand-sub{color:#b8c9e1;font-size:12px}
+.pill{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:750;font-size:12px;border:1px solid transparent}
+.green{background:#def8eb;color:#08774c;border-color:#b6e9ce}
+.amber{background:#fff0c9;color:#946000;border-color:#f3d68b}
+.red{background:#ffe5e9;color:#b32539;border-color:#f5bec7}
+.blue{background:#e6f0ff;color:#2259aa;border-color:#cbdcf9}
+.gray{background:#eef1f5;color:#596b7d;border-color:#dce2ea}
+.info-card{background:white;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:5px 0 12px;min-height:88px}
+.info-card .caption{font-size:12px;color:#687a92;font-weight:700}
+.info-card .value{font-size:17px;font-weight:750;margin-top:8px;color:#19375c;overflow-wrap:anywhere}
+@media(max-width:640px){.hero{padding:19px}.hero h1{font-size:1.45rem}.block-container{padding-left:1rem;padding-right:1rem}}
+</style>
+""", unsafe_allow_html=True)
+
+
+def escape(value):
+    return html.escape(str(value if value is not None else ""))
+
+
+def api(method, path, *, body=None, params=None, user_header=None, role=None):
+    headers = {}
+    if user_header:
+        headers["user-id"] = user_header
+    if role:
+        headers["role"] = role
+    try:
+        response = requests.request(method, API + path, json=body, params=params, headers=headers, timeout=120)
+        try:
+            data = response.json()
+        except ValueError:
+            st.error(f"Unexpected API response ({response.status_code})")
+            return None
+        if not response.ok:
+            st.error(f"API {response.status_code}: {data.get('detail', data) if isinstance(data, dict) else data}")
+            return None
+        return data
+    except requests.RequestException as exc:
+        st.error(f"FastAPI unavailable: {exc}")
+        return None
+
+
+LABELS = {
+    "not_submitted": "Not submitted", "pending_human_review": "Pending review",
+    "approved_for_next_step": "Approved", "approve": "Approved", "approved": "Approved",
+    "needs_information": "Needs information", "request_more_information": "Needs information",
+    "recommendation_overridden": "Overridden", "needs_review": "Needs review",
+    "registered": "Registered", "closed": "Closed", "covered": "Covered",
+    "not_covered": "Not covered", "rejected": "Rejected",
+}
+
+
+def badge(value):
+    return LABELS.get(value, str(value or "Not available").replace("_", " ").title())
+
+
+def pill(value):
+    if value in {"approve", "approved", "approved_for_next_step", "covered", "closed"}:
+        color = "green"
+    elif value in {"pending_human_review", "needs_review", "registered", "pending"}:
+        color = "amber"
+    elif value in {"needs_information", "request_more_information", "not_covered", "rejected"}:
+        color = "red"
+    elif value in {"not_submitted", "recommendation_overridden"}:
+        color = "blue"
+    else:
+        color = "gray"
+    return f'<span class="pill {color}">{escape(badge(value))}</span>'
+
+
+def info_card(label, value, status=False):
+    shown = pill(value) if status else escape(value)
+    st.markdown(f'<div class="info-card"><div class="caption">{escape(label)}</div><div class="value">{shown}</div></div>', unsafe_allow_html=True)
+
+
+def money(value):
+    return f"₹{value:,.2f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else "Unavailable"
+
+
+def evidence_list(items):
+    if not items:
+        st.caption("None recorded")
+    else:
+        for item in items:
+            st.write("•", str(item).replace("_", " "))
+
+
+def render_report(report):
+    if not report:
+        st.info("No preliminary assessment is available for this claim yet.")
+        return
+    st.subheader("Preliminary assessment")
+    a, b, c = st.columns(3)
+    with a:
+        info_card("Claim", report.get("claim_id") or "N/A")
+    with b:
+        info_card("Coverage", report.get("coverage_result"), status=True)
+    estimate = report.get("estimate") or {}
+    with c:
+        info_card("Indicative repair cost", money(estimate.get("total_estimate")))
+    st.markdown("**Incident summary**")
+    st.write(report.get("summary") or "Not available")
+    st.markdown("**Policy explanation**")
+    st.write(report.get("policy_reason") or "Not available")
+    if estimate:
+        with st.expander("Repair estimate breakdown"):
+            for title, key in [("Parts", "parts_cost"), ("Labour", "labour_cost"), ("Subtotal", "subtotal"), ("Tax", "tax_amount"), ("Total", "total_estimate")]:
+                if isinstance(estimate.get(key), (int, float)):
+                    st.write(f"**{title}:** {money(estimate[key])}")
+            st.caption(estimate.get("calculation_note") or "Indicative estimate only, not a settlement.")
+    a, b = st.columns(2)
+    with a:
+        st.markdown("**Missing evidence**")
+        evidence_list(report.get("missing_information"))
+    with b:
+        st.markdown("**Conditional evidence**")
+        evidence_list(report.get("conditional_evidence"))
+    passages = report.get("retrieved_evidence") or []
+    if passages:
+        with st.expander(f"Supporting evidence ({len(passages)} passages)"):
+            for index, item in enumerate(passages, 1):
+                if isinstance(item, dict):
+                    page = item.get("page")
+                    location = f" · Page {page + 1}" if isinstance(page, int) else ""
+                    st.markdown(f"**{index}. {item.get('document_id') or 'Document'}{location}**")
+                    st.caption(item.get("content") or "")
+    human = report.get("human_decision")
+    if isinstance(human, dict):
+        st.markdown(f"**Human decision:** {pill(human.get('decision'))}", unsafe_allow_html=True)
+        st.write("**Reason:**", human.get("reason") or "Not provided")
+    st.caption("This is a preliminary assessment, not an insurance payout or settlement approval.")
+
+
+def assessment_panel(claim_id, role, saved_report=None):
+    """Call the actual assessment route. Results are session-only unless backend persists them."""
+    key = f"assessment_{role}_{claim_id}"
+    st.markdown("#### Preliminary claim assessment")
+    st.caption("Runs a fresh assessment. It does not change claim status or submit the claim for review.")
+    if st.button("Run assessment", type="primary", key=f"assess_{role}_{claim_id}"):
+        with st.spinner("Running policy checks and preparing the assessment..."):
+            result = api("POST", f"/claims/{claim_id}/preliminary-assessment", role=role)
+        if result is not None:
+            if result.get("preliminary_report"):
+                st.session_state[key] = result["preliminary_report"]
+                st.success("Assessment generated successfully.")
+            else:
+                st.session_state.pop(key, None)
+                st.warning(f"Workflow returned '{result.get('status', 'unknown')}' without a preliminary report.")
+    report = st.session_state.get(key) or saved_report
+    render_report(report)
+    if key in st.session_state:
+        st.caption("This assessment is cached in the current Streamlit session. The assessment API shown does not persist it to the claim database.")
+
+
+def render_claim_details(claim, *, officer=False):
+    claim_id = claim["claim_id"]
+    st.subheader(f"Claim {claim_id}")
+    a, b, c = st.columns(3)
+    with a:
+        info_card("Claim status", claim.get("claim_status"), status=True)
+    with b:
+        info_card("Review status", claim.get("review_status"), status=True)
+    with c:
+        info_card("Policy", claim.get("policy_number") or "N/A")
+    incident, assessment, review = st.tabs(["📋 Incident", "🧾 Assessment", "✅ Human review"])
+    with incident:
+        st.write("**Description:**", claim.get("reported_description") or "Not available")
+        st.write("**Date:**", claim.get("incident_date") or "N/A")
+        st.write("**Vehicle:**", claim.get("vehicle_type") or "N/A")
+        st.write("**Damage:**", str(claim.get("damage_type") or "N/A").replace("_", " "))
+        st.write("**Severity:**", claim.get("severity") or "N/A")
+        st.write("**Reported amount:**", money(claim.get("estimated_damage_amount")))
+        a, b = st.columns(2)
+        with a:
+            st.markdown("**Evidence present**")
+            evidence_list(claim.get("evidence_present"))
+        with b:
+            st.markdown("**Evidence missing**")
+            evidence_list(claim.get("evidence_missing"))
+    with assessment:
+        assessment_panel(claim_id, "claims_officer" if officer else "claims_reviewer", claim.get("preliminary_report"))
+    with review:
+        st.write("**Review ID:**", claim.get("review_id") or "Not assigned")
+        if claim.get("reviewer_decision"):
+            st.markdown(f"**Decision:** {pill(claim.get('reviewer_decision'))}", unsafe_allow_html=True)
+            st.write("**Reason:**", claim.get("reviewer_reason") or "Not provided")
+        elif claim.get("review_status") == "pending_human_review":
+            st.info("Awaiting a human reviewer decision.")
+        else:
+            st.info("No reviewer decision recorded yet.")
+        if officer and claim.get("review_status") == "not_submitted":
+            st.caption("Submitting for human review starts a separate workflow and creates a reviewer task.")
+            if st.button("Submit for human review", type="primary", key=f"submit_{claim_id}"):
+                result = api("POST", f"/claims/{claim_id}/submit-for-review", user_header="officer_01")
+                if result:
+                    st.toast(f"Review submitted: {result.get('review_id')}", icon="✅")
+                    st.rerun()
+
+
+def claim_list(admin=False):
+    user_id = REVIEWER if admin else OFFICER
+    claims = api("GET", "/claims", params={"user_id": user_id})
+    if claims is None:
+        return
+    pending = sum(c.get("review_status") in {"pending_human_review", "needs_review"} for c in claims)
+    approved = sum(c.get("reviewer_decision") == "approve" for c in claims)
+    needs_info = sum(c.get("reviewer_decision") == "request_more_information" for c in claims)
+    for col, label, value in zip(st.columns(4), ["Total claims", "Pending review", "Approved", "Needs information"], [len(claims), pending, approved, needs_info]):
+        with col:
+            st.metric(label, value)
+    if not claims:
+        st.info("No claims found.")
+        return
+    st.subheader("Claim explorer")
+    a, b = st.columns([2, 1])
+    with a:
+        search = st.text_input("Search claims", placeholder="Claim ID, policy or damage", key=f"search_{admin}").strip().lower()
+    with b:
+        options = ["All"] + sorted({c.get("review_status") or "not_submitted" for c in claims})
+        selected = st.selectbox("Review status", options, format_func=lambda s: "All" if s == "All" else badge(s), key=f"filter_{admin}")
+    visible = [c for c in claims if (selected == "All" or c.get("review_status") == selected) and (not search or any(search in str(c.get(k) or "").lower() for k in ("claim_id", "policy_number", "damage_type")))]
+    st.caption(f"Showing {len(visible)} of {len(claims)} claims")
+    for c in visible:
+        claim_id = c["claim_id"]
+        with st.container(border=True):
+            left, center, right = st.columns([2, 2, 1])
+            with left:
+                st.markdown(f"**🛡️ {escape(claim_id)}**")
+                st.caption(f"Policy: {c.get('policy_number') or 'N/A'}")
+            with center:
+                st.markdown(f"Claim: {pill(c.get('claim_status'))}", unsafe_allow_html=True)
+                st.markdown(f"Review: {pill(c.get('review_status'))}", unsafe_allow_html=True)
+            with right:
+                st.caption(str(c.get("damage_type") or "").replace("_", " ").title())
+                if st.button("View details →", key=f"open_{admin}_{claim_id}"):
+                    st.session_state[f"selected_{admin}"] = claim_id
+    chosen = st.session_state.get(f"selected_{admin}")
+    if chosen in {c["claim_id"] for c in visible}:
+        st.divider()
+        detail = api("GET", f"/claims/{chosen}", params={"user_id": user_id})
+        if detail:
+            with st.container(border=True):
+                render_claim_details(detail, officer=not admin)
+        if st.button("Close details", key=f"close_{admin}"):
+            st.session_state[f"selected_{admin}"] = None
+            st.rerun()
+
+
+def create_claim():
+    st.subheader("Register a new claim")
+    st.caption("Claim registration and assessment are separate steps.")
+    if st.session_state.get("claim_created_notice"):
+        st.success(f"Claim {st.session_state.pop('claim_created_notice')} created. Open My Claims to generate an assessment or submit for review.")
+    form_version = st.session_state.get("claim_form_version", 0)
+    with st.form(f"create_claim_form_{form_version}", clear_on_submit=False):
+        st.markdown("#### 01 · Policy & incident")
+        a, b, c = st.columns(3)
+        with a:
+            claim_id = st.text_input("Claim ID *", placeholder="CLM-2002")
+        with b:
+            policy = st.selectbox("Policy", [f"POLICY-{n}" for n in range(5001, 5011)])
+        with c:
+            incident_date = st.date_input("Incident date", max_value=date.today())
+        st.caption("Choose a policy number that exists in your policies.json dataset.")
+        st.markdown("#### 02 · Damage")
+        a, b, c = st.columns(3)
+        with a:
+            vehicle = st.selectbox("Vehicle type", ["hatchback", "sedan", "SUV"])
+        with b:
+            damage = st.selectbox("Damage type", ["front_bumper", "rear_bumper", "windscreen", "rear_door", "side_mirror", "front_fender", "engine_failure", "theft", "fire_damage"], format_func=lambda x: x.replace("_", " ").title())
+        with c:
+            severity = st.selectbox("Severity", ["minor", "moderate", "major"])
+        amount = st.number_input("Reported damage amount (₹)", min_value=0, step=1000)
+        description = st.text_area("Incident description *")
+        st.markdown("#### 03 · Evidence")
+        a, b = st.columns(2)
+        with a:
+            present = st.text_input("Evidence present (comma-separated)")
+        with b:
+            missing = st.text_input("Evidence missing (comma-separated)")
+        if st.form_submit_button("Create claim", type="primary"):
+            if not claim_id.strip() or not description.strip():
+                st.warning("Claim ID and description are required.")
+            else:
+                body = {"claim_id": claim_id.strip().upper(), "user_id": OFFICER, "policy_number": policy, "incident_date": incident_date.isoformat(), "vehicle_type": vehicle, "damage_type": damage, "severity": severity, "reported_description": description.strip(), "estimated_damage_amount": int(amount), "evidence_present": [x.strip() for x in present.split(",") if x.strip()], "evidence_missing": [x.strip() for x in missing.split(",") if x.strip()]}
+                result = api("POST", "/claims", body=body)
+                if result:
+                    st.session_state["claim_created_notice"] = result.get("claim_id", body["claim_id"])
+                    st.session_state["claim_form_version"] = form_version + 1
+                    st.rerun()
+
+
+def chat_screen():
+    user_id = OFFICER if st.session_state.role == "Claims Officer" else REVIEWER
+    st.subheader("Gemini AI Assistant")
+    st.caption("Ask about policies, procedures and claim information.")
+    chats = api("GET", f"/users/{user_id}/chats")
+    if chats is None:
+        return
+    with st.expander("➕ New conversation", expanded=not bool(chats)):
+        with st.form("new_chat", clear_on_submit=True):
+            title = st.text_input("Title", placeholder="Motor insurance questions")
+            if st.form_submit_button("Create conversation", type="primary"):
+                created = api("POST", "/chats", body={"user_id": user_id, "title": title.strip() or "New chat"})
+                if created:
+                    st.session_state[f"active_chat_{user_id}"] = created["chat_id"]
+                    st.rerun()
+    if not chats:
+        st.info("Create a conversation to begin.")
+        return
+    ids = [c["chat_id"] for c in chats]
+    key = f"active_chat_{user_id}"
+    if st.session_state.get(key) not in ids:
+        st.session_state[key] = ids[-1]
+    chosen = st.selectbox("Conversation", ids, index=ids.index(st.session_state[key]), format_func=lambda i: next((c.get("title") or str(i) for c in chats if c["chat_id"] == i), str(i)), key=f"chat_select_{user_id}")
+    st.session_state[key] = chosen
+    history = api("GET", f"/chats/{chosen}", params={"user_id": user_id})
+    if history is None:
+        return
+    for msg in history.get("messages", []):
+        with st.chat_message("user" if msg.get("role") == "user" else "assistant"):
+            st.markdown(msg.get("content", ""))
+    question = st.chat_input("Ask KnowledgeHub...", key=f"input_{user_id}")
+    if question and question.strip():
+        with st.spinner("Preparing answer..."):
+            result = api("POST", "/assistant/query", body={"question": question.strip(), "user_id": user_id, "chat_id": chosen})
+        if result:
+            st.rerun()
+
+
+def pending_reviews():
+    st.subheader("Human review queue")
+    reviews = api("GET", "/reviews/pending", user_header=REVIEWER)
+    if reviews is None:
+        return
+    st.metric("Awaiting reviewer decision", len(reviews))
+    if not reviews:
+        st.success("No pending reviews.")
+        return
+    review_id = st.selectbox("Select review", [r["review_id"] for r in reviews], format_func=lambda i: f"{next((r['claim_id'] for r in reviews if r['review_id'] == i), '')} · {i}")
+    detail = api("GET", f"/reviews/{review_id}", user_header=REVIEWER)
+    if not detail:
+        return
+    st.write("**Claim:**", detail.get("claim_id"))
+    # The human-review endpoint exposes the assessment saved in its LangGraph checkpoint.
+    if detail.get("preliminary_report"):
+        render_report(detail["preliminary_report"])
+    else:
+        st.warning("This review checkpoint has no preliminary report.")
+    with st.form(f"review_form_{review_id}"):
+        decision = st.radio("Decision", ["approve", "request_more_information"], format_func=lambda x: "✅ Approve" if x == "approve" else "📩 Request more information", horizontal=True)
+        reason = st.text_area("Reason")
+        if st.form_submit_button("Submit decision", type="primary"):
+            result = api("POST", f"/reviews/{review_id}/decision", user_header=REVIEWER, body={"decision": decision, "reason": reason.strip(), "new_recommendation": None})
+            if result:
+                st.toast(f"Review updated: {badge(result.get('status'))}", icon="✅")
+                st.rerun()
+
+
+def audit_history():
+    st.subheader("Review audit history")
+    claims = api("GET", "/claims", params={"user_id": REVIEWER})
+    if claims is None:
+        return
+    records = []
+    for claim in claims:
+        if claim.get("review_id"):
+            entries = api("GET", f"/cases/{claim['claim_id']}/audit", user_header=REVIEWER)
+            if isinstance(entries, list):
+                records.extend(entries)
+    st.metric("Audit entries", len(records))
+    if not records:
+        st.info("No completed decisions recorded.")
+        return
+    selected = st.selectbox("Filter by claim", ["All"] + sorted({str(r.get("claim_id")) for r in records}))
+    visible = [r for r in records if selected == "All" or str(r.get("claim_id")) == selected]
+    visible.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    for record in visible:
+        with st.container(border=True):
+            st.markdown(f"**{escape(record.get('claim_id'))}** · {escape(record.get('created_at') or '')}")
+            st.markdown(pill(record.get("decision")), unsafe_allow_html=True)
+            st.write(f"**Status:** {badge(record.get('old_status'))} → {badge(record.get('new_status'))}")
+            st.write("**Reviewer:**", record.get("reviewer_id") or "N/A")
+            st.write("**Reason:**", record.get("reason") or "Not provided")
+
+
+with st.sidebar:
+    st.markdown('<div class="brand">🛡️ Northstar</div><div class="brand-sub">KNOWLEDGEHUB · MOTOR CLAIMS</div>', unsafe_allow_html=True)
+    st.divider()
+    role = st.radio("Workspace", ["Claims Officer", "Claims Reviewer"], key="role")
+    st.divider()
+    screens = ["📊 My Claims", "➕ Create Claim", "🤖 AI Assistant"] if role == "Claims Officer" else ["📊 All Claims", "🕒 Pending Reviews", "📜 Audit History", "🤖 AI Assistant"]
+    screen = st.radio("Navigate", screens, label_visibility="collapsed")
+    st.divider()
+    st.caption(f"Demo user: {OFFICER if role == 'Claims Officer' else REVIEWER}")
+    st.caption("Demo role switch only; no verified authentication or authorization.")
+
+name = screen.split(" ", 1)[1]
+subtitle = {"My Claims": "Track your claims and generate assessments", "All Claims": "Review claim activity across the workspace", "Create Claim": "Register a motor incident", "Pending Reviews": "Make and record human decisions", "Audit History": "Trace review decisions", "AI Assistant": "Your policy and claims knowledge companion"}[name]
+st.markdown(f'<div class="hero"><small>{escape(role)} workspace</small><h1>{escape(name)}</h1><p>{escape(subtitle)}</p></div>', unsafe_allow_html=True)
+if name in {"My Claims", "All Claims"}:
+    claim_list(admin=name == "All Claims")
+elif name == "Create Claim":
+    create_claim()
+elif name == "AI Assistant":
+    chat_screen()
+elif name == "Pending Reviews":
+    pending_reviews()
+elif name == "Audit History":
+    audit_history()

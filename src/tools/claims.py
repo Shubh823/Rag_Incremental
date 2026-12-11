@@ -1,28 +1,36 @@
-
 import json
-from pathlib import Path
 from langchain_core.tools import tool
 
-
-# Get the project root directory
-PROJECT_FOLDER = Path(__file__).resolve().parents[2]
-
-# Claims JSON file path
-CLAIMS_FILE = PROJECT_FOLDER / "data" / "structured_data" / "claims.json"
+from src.database.database import SessionLocal
+from src.database.models import Claim
 
 
 @tool
 def get_claim_details(claim_id: str) -> str:
     """
     Get claim details using a claim ID.
-    Returns claim status, policy number, damage details and evidence information.
     """
 
-    with open(CLAIMS_FILE, "r", encoding="utf-8") as file:
-        claims = json.load(file)
+    with SessionLocal() as db:
 
-    for claim in claims:
-        if claim["claim_id"] == claim_id:
-            return json.dumps(claim, indent=2)
+        claim = db.get(Claim, claim_id)
 
-    return f"No claim found with claim ID: {claim_id}"
+        if not claim:
+            return f"No claim found with claim ID: {claim_id}"
+
+        result = {
+            "claim_id": claim.claim_id,
+            "policy_number": claim.policy_number,
+            "incident_date": claim.incident_date,
+            "claim_status": claim.claim_status,
+            "vehicle_type": claim.vehicle_type,
+            "damage_type": claim.damage_type,
+            "severity": claim.severity,
+            "reported_description": claim.reported_description,
+            "estimated_damage_amount": claim.estimated_damage_amount,
+            "assigned_team": claim.assigned_team,
+            "evidence_present": claim.evidence_present,
+            "evidence_missing": claim.evidence_missing
+        }
+
+        return json.dumps(result, indent=2)

@@ -1,40 +1,44 @@
-
 from src.retrieval.retriever import retrieve_documents
 from src.rag.answer_generator import generate_answer
-from src.memory.conversation import add_message, get_history
+
+from src.memory.chat_store import (
+    get_chat_messages,
+    save_chat_message
+)
 
 
-def ask_question(question, session_id):
+def ask_question(question, user_id, chat_id):
 
-    # Load previous conversation for this session
-    history = get_history(session_id)
+    # Get conversation history
+    history = get_chat_messages(user_id, chat_id)
 
-    # Prepare retrieval query using the previous user question
     retrieval_question = question
 
-    previous_user_questions = [
+    previous_questions = [
         message["content"]
         for message in history
         if message["role"] == "user"
     ]
 
-    if previous_user_questions and len(question.split()) < 8:
-        retrieval_question = previous_user_questions[-1] + " " + question
+    # Handle short follow-up questions
+    if previous_questions and len(question.split()) < 8:
+        retrieval_question = previous_questions[-1] + " " + question
 
-    # Retrieve relevant documents
+    # Retrieve documents
     documents = retrieve_documents(retrieval_question)
-    
-    # Generate answer using history and document context
+
+    # Generate answer
     answer = generate_answer(question, documents, history)
-    
+
     # Prepare citations
     citations = []
 
     for doc in documents:
+
         page = doc.metadata.get("page")
 
         if page is not None:
-            page = page + 1
+            page += 1
 
         citations.append({
             "document_id": doc.metadata.get("document_id"),
@@ -45,9 +49,9 @@ def ask_question(question, session_id):
             "chunk_id": doc.metadata.get("chunk_id")
         })
 
-    # Save the latest conversation
-    add_message(session_id, "user", question)
-    add_message(session_id, "assistant", answer)
+    # Save conversation
+    save_chat_message(user_id, chat_id, "user", question)
+    save_chat_message(user_id, chat_id, "assistant", answer)
 
     return {
         "answer": answer,
