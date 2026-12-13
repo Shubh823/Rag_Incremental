@@ -4,53 +4,47 @@ from src.retrieval.retriever import retrieve_documents
 
 
 @tool
-def search_knowledge(question: str) -> str:
-
+def search_knowledge(question: str, role: str) -> str:
     """
     Search the motor insurance knowledge base.
 
-    Use this tool for:
-    - Motor insurance policy questions
-    - Coverage for fire, theft, accidents, and other damage
-    - Policy conditions and exclusions
-    - Required claim documents
-    - Insurance rules and procedures
-    - Questions about which type of policy covers a risk
+    Use this tool for insurance coverage, policy conditions,
+    exclusions, claim procedures and required documents.
 
-    IMPORTANT:
-    Always use this tool when answering questions
-    about insurance coverage, policy conditions,
-    exclusions, or documentation.
+    The role identifies the user's document access level:
+    - claims_officer
+    - claims_reviewer
 
-    Do not assume information is unavailable
-    without searching the knowledge base first.
+    Always use the user's assigned role.
     """
 
-    documents = retrieve_documents(question)
+    if role not in ["claims_officer", "claims_reviewer"]:
+        return "Access denied: Invalid role."
+
+    documents = retrieve_documents(question, role=role)
 
     if not documents:
-        return "No relevant information found in the knowledge base."
+        return "No relevant accessible information found."
 
     results = []
 
     for doc in documents:
-
         page = doc.metadata.get("page")
 
         if page is not None:
-            page = page + 1
+            page += 1
 
         results.append(
             f"""
-            Content:
-            {doc.page_content}
+                Content:
+                {doc.page_content}
 
-            Source: {doc.metadata.get("source")}
-            Document ID: {doc.metadata.get("document_id")}
-            Page: {page}
-            Section: {doc.metadata.get("section")}
-            """
-        )
+                Source: {doc.metadata.get("source")}
+                Document ID: {doc.metadata.get("document_id")}
+                Page: {page}
+                Section: {doc.metadata.get("section")}
+                """
+            )
 
     return "\n\n".join(results)
 

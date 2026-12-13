@@ -10,3 +10,4 @@ storage/checkpoints/
 .venv
 storage/chroma_db/
 storage/
+logs/

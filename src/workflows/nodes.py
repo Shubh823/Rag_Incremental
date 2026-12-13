@@ -1,25 +1,57 @@
 import json
-
-from src.tools.claims import get_claim_details
-from src.workflows.state import ClaimAssessmentState
-from src.tools.policy import lookup_policy_coverage
-from src.tools.knowledge import search_knowledge
-from src.tools.estimates import calculate_repair_estimate
-from src.tools.knowledge import search_knowledge_for_graph
-from langchain_google_genai import ChatGoogleGenerativeAI
-
 from uuid import uuid4
-from langgraph.types import interrupt
-from src.memory.review_store import save_review
 
 from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langgraph.types import interrupt
+
+from src.workflows.state import ClaimAssessmentState
+
+from src.tools.claims import get_claim_details
+from src.tools.policy import lookup_policy_coverage
+from src.tools.estimates import calculate_repair_estimate
+from src.tools.knowledge import search_knowledge_for_graph
+
+
 load_dotenv()
+
+
+# --------------------------------------------------
+# Initialize Gemini
+# --------------------------------------------------
 
 llm = ChatGoogleGenerativeAI(
     model="gemini-3.5-flash-lite"
 )
 
 
+# --------------------------------------------------
+# Structured output models for specialist agents
+# --------------------------------------------------
+
+class PolicyFindings(BaseModel):
+
+    applicable_clauses: list[str] = Field(default_factory=list)
+    exclusions: list[str] = Field(default_factory=list)
+    conflicts: list[str] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
+    summary: str = ""
+
+
+class EvidenceFindings(BaseModel):
+
+    required_evidence: list[str] = Field(default_factory=list)
+    present_evidence: list[str] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
+    conditional_evidence: list[str] = Field(default_factory=list)
+    next_step: str = ""
+    citations: list[str] = Field(default_factory=list)
+
+
+# --------------------------------------------------
+# 1. Load Claim
+# --------------------------------------------------
 
 def load_claim(state: ClaimAssessmentState):
 
@@ -28,6 +60,7 @@ def load_claim(state: ClaimAssessmentState):
     })
 
     if result.startswith("No claim found"):
+
         return {
             "claim": None,
             "status": "claim_not_found",
@@ -42,6 +75,9 @@ def load_claim(state: ClaimAssessmentState):
     }
 
 
+# --------------------------------------------------
+# 2. Check Policy
+# --------------------------------------------------
 
 def check_policy(state: ClaimAssessmentState):
 
@@ -54,6 +90,7 @@ def check_policy(state: ClaimAssessmentState):
     })
 
     if result.startswith("No policy found"):
+
         return {
             "policy_result": None,
             "status": "policy_not_found",
@@ -68,23 +105,18 @@ def check_policy(state: ClaimAssessmentState):
     }
 
 
-def set_assessment_status(state: ClaimAssessmentState):
-
-    route = route_assessment(state)
-
-    return {"status": route}
-
-
+# --------------------------------------------------
+# 3. Retrieve Evidence
+# --------------------------------------------------
 
 def retrieve_evidence(state: ClaimAssessmentState):
 
     claim = state["claim"]
 
-    # Use user's question if provided
     question = state.get("question")
 
-    # Otherwise generate a question from claim details
     if not question:
+
         question = (
             f"What policy clauses and SOP evidence requirements apply "
             f"to {claim['damage_type']} damage?"
@@ -98,6 +130,7 @@ def retrieve_evidence(state: ClaimAssessmentState):
     evidence = []
 
     for doc in documents:
+
         evidence.append({
             "content": doc.page_content,
             "document_id": doc.metadata.get("document_id"),
@@ -111,6 +144,9 @@ def retrieve_evidence(state: ClaimAssessmentState):
     }
 
 
+# --------------------------------------------------
+# 4. Calculate Repair Estimate
+# --------------------------------------------------
 
 def calculate_estimate(state: ClaimAssessmentState):
 
@@ -123,9 +159,11 @@ def calculate_estimate(state: ClaimAssessmentState):
     })
 
     try:
+
         estimate = json.loads(result)
 
     except json.JSONDecodeError:
+
         return {
             "estimate": None,
             "errors": [result],
@@ -138,7 +176,9 @@ def calculate_estimate(state: ClaimAssessmentState):
     }
 
 
-
+# --------------------------------------------------
+# 5. Prepare Preliminary Assessment
+# --------------------------------------------------
 
 def prepare_assessment(state: ClaimAssessmentState):
 
@@ -153,8 +193,10 @@ def prepare_assessment(state: ClaimAssessmentState):
     conditional_missing = []
 
     for item in missing:
+
         if item == "police_report_if_required":
             conditional_missing.append(item)
+
         else:
             mandatory_missing.append(item)
 
@@ -162,8 +204,16 @@ def prepare_assessment(state: ClaimAssessmentState):
         "claim_id": state["claim_id"],
         "claim_status": claim["claim_status"],
         "summary": claim["reported_description"],
-        "coverage_result": policy["coverage_result"] if policy else "needs_review",
-        "policy_reason": policy["reason"] if policy else "Policy information unavailable",
+        "coverage_result": (
+            policy["coverage_result"]
+            if policy
+            else "needs_review"
+        ),
+        "policy_reason": (
+            policy["reason"]
+            if policy
+            else "Policy information unavailable"
+        ),
         "retrieved_evidence": evidence,
         "missing_information": missing,
         "conditional_evidence": conditional_missing,
@@ -178,7 +228,203 @@ def prepare_assessment(state: ClaimAssessmentState):
     }
 
 
+# --------------------------------------------------
+# 6. Specialist Supervisor
+# --------------------------------------------------
 
+def specialist_supervisor(state: ClaimAssessmentState):
+
+    """
+    Dispatch point for the two specialist agents.
+
+    LangGraph will execute Policy Specialist and
+    Evidence Specialist in parallel using graph edges.
+    """
+
+    return {
+        "status": "specialists_dispatched"
+    }
+
+
+# --------------------------------------------------
+# 7. Policy Specialist Agent
+# --------------------------------------------------
+
+def policy_specialist(state: ClaimAssessmentState):
+
+    claim = state["claim"]
+
+    # Retrieve only policy documents
+    policies = [
+        doc
+        for doc in state["retrieved_evidence"]
+        if (doc.get("document_id") or "").startswith("POL-")
+    ]
+
+    # Do not ask Gemini to invent findings without documents
+    if not policies:
+
+        return {
+            "policy_findings": PolicyFindings(
+                summary="No policy documents were retrieved."
+            ).model_dump()
+        }
+
+    context = "\n\n".join(
+        f"Document: {doc.get('document_id')}\n"
+        f"Page: {doc.get('page')}\n"
+        f"Content: {doc.get('content')}"
+        for doc in policies
+    )
+
+    prompt = f"""
+You are a motor insurance Policy Specialist Agent.
+
+Your responsibility is to analyze relevant policy
+clauses and exclusions for a motor insurance claim.
+
+CLAIM DETAILS:
+{claim}
+
+RETRIEVED POLICY DOCUMENTS:
+{context}
+
+YOUR TASK:
+
+1. Identify applicable policy clauses.
+2. Identify relevant policy exclusions.
+3. Identify conflicting or uncertain information.
+4. Provide supporting document IDs and page numbers.
+5. Summarize the policy findings.
+
+IMPORTANT RULES:
+
+- Use only the provided policy documents.
+- Do not invent policy clauses.
+- Do not use historical claims as policy authority.
+- Do not calculate repair estimates.
+- Do not approve or reject claims.
+- Do not change deterministic policy coverage results.
+- If information is insufficient, clearly mention it.
+
+Return your findings in the required structured format.
+"""
+
+    structured_llm = llm.with_structured_output(
+        PolicyFindings
+    )
+
+    response = structured_llm.invoke(prompt)
+
+    return {
+        "policy_findings": response.model_dump()
+    }
+
+
+# --------------------------------------------------
+# 8. Evidence Specialist Agent
+# --------------------------------------------------
+
+def evidence_specialist(state: ClaimAssessmentState):
+
+    claim = state["claim"]
+
+    # Retrieve only SOP documents
+    sops = [
+        doc
+        for doc in state["retrieved_evidence"]
+        if (doc.get("document_id") or "").startswith("SOP-")
+    ]
+
+    # Do not ask Gemini to invent SOP requirements
+    if not sops:
+
+        return {
+            "evidence_findings": EvidenceFindings(
+                next_step="No SOP documents were retrieved."
+            ).model_dump()
+        }
+
+    context = "\n\n".join(
+        f"Document: {doc.get('document_id')}\n"
+        f"Page: {doc.get('page')}\n"
+        f"Content: {doc.get('content')}"
+        for doc in sops
+    )
+
+    prompt = f"""
+You are a motor insurance Evidence Specialist Agent.
+
+Your responsibility is to analyze claim evidence
+using the provided Standard Operating Procedures.
+
+CLAIM DETAILS:
+{claim}
+
+RETRIEVED SOP DOCUMENTS:
+{context}
+
+YOUR TASK:
+
+1. Identify evidence required by the SOPs.
+2. Identify evidence already provided by the claimant.
+3. Identify missing evidence.
+4. Identify conditional evidence requirements.
+5. Explain the recommended next procedural step.
+6. Provide supporting document IDs and page numbers.
+
+IMPORTANT RULES:
+
+- Use only the provided claim details and SOP documents.
+- Do not invent evidence requirements.
+- Do not assume missing evidence is mandatory unless supported.
+- Do not decide policy coverage.
+- Do not calculate repair estimates.
+- Do not approve or reject claims.
+- Clearly mention insufficient information.
+
+Return your findings in the required structured format.
+"""
+
+    structured_llm = llm.with_structured_output(
+        EvidenceFindings
+    )
+
+    response = structured_llm.invoke(prompt)
+
+    return {
+        "evidence_findings": response.model_dump()
+    }
+
+
+# --------------------------------------------------
+# 9. Assessment Coordinator
+# --------------------------------------------------
+
+def assessment_coordinator(state: ClaimAssessmentState):
+
+    """
+    Combine both specialist findings into the
+    existing preliminary assessment report.
+    """
+
+    report = state["preliminary_report"].copy()
+
+    policy_findings = state.get("policy_findings")
+    evidence_findings = state.get("evidence_findings")
+
+    report["policy_specialist"] = policy_findings
+    report["evidence_specialist"] = evidence_findings
+
+    return {
+        "preliminary_report": report,
+        "status": "specialists_completed"
+    }
+
+
+# --------------------------------------------------
+# 10. Determine Assessment Route
+# --------------------------------------------------
 
 def route_assessment(state: ClaimAssessmentState):
 
@@ -199,7 +445,18 @@ def route_assessment(state: ClaimAssessmentState):
     return "ready_for_human_review"
 
 
+def set_assessment_status(state: ClaimAssessmentState):
 
+    route = route_assessment(state)
+
+    return {
+        "status": route
+    }
+
+
+# --------------------------------------------------
+# 11. Create Human Review Request
+# --------------------------------------------------
 
 def create_review_request(state: ClaimAssessmentState):
 
@@ -214,6 +471,10 @@ def create_review_request(state: ClaimAssessmentState):
         "status": "pending_human_review"
     }
 
+
+# --------------------------------------------------
+# 12. Await Human Review
+# --------------------------------------------------
 
 def await_human_review(state: ClaimAssessmentState):
 
@@ -231,6 +492,10 @@ def await_human_review(state: ClaimAssessmentState):
     }
 
 
+# --------------------------------------------------
+# 13. Apply Reviewer Decision
+# --------------------------------------------------
+
 def apply_review_decision(state: ClaimAssessmentState):
 
     decision = state["reviewer_decision"]["decision"]
@@ -242,11 +507,18 @@ def apply_review_decision(state: ClaimAssessmentState):
         status = "needs_more_information"
 
     else:
-        raise ValueError(f"Invalid reviewer decision: {decision}")
+        raise ValueError(
+            f"Invalid reviewer decision: {decision}"
+        )
 
-    return {"status": status}
+    return {
+        "status": status
+    }
 
 
+# --------------------------------------------------
+# 14. Finalise Case
+# --------------------------------------------------
 
 def finalise_case(state: ClaimAssessmentState):
 
@@ -271,128 +543,3 @@ def finalise_case(state: ClaimAssessmentState):
     return {
         "preliminary_report": report
     }
-
-
-
-
-
-
-
-# def policy_specialist(state: ClaimAssessmentState):
-
-#     claim = state["claim"]
-
-#     # Only policy documents
-#     policies = [
-#         doc for doc in state["retrieved_evidence"]
-#         if doc["document_id"].startswith("POL-")
-#     ]
-
-#     context = "\n\n".join(
-#         f"Document: {doc['document_id']}\n"
-#         f"Page: {doc['page']}\n"
-#         f"Content: {doc['content']}"
-#         for doc in policies
-#     )
-
-#     prompt = f"""
-#     You are a motor insurance policy specialist.
-
-#     Claim details:
-#     {claim}
-
-#     Retrieved policy documents:
-#     {context}
-
-#     Identify:
-#     1. Applicable policy clauses
-#     2. Relevant exclusions
-#     3. Conflicting or uncertain information
-#     4. Supporting document IDs and pages
-
-#     Use only the provided documents.
-#     Do not invent clauses.
-#     Do not calculate repair estimates.
-#     Do not approve or reject claims.
-
-#     If evidence is insufficient, clearly say so.
-#     """
-
-#     response = llm.invoke(prompt)
-
-#     findings = state.get("specialist_findings", {}).copy()
-#     findings["policy"] = response.content
-
-#     return {
-#         "specialist_findings": findings
-#     }
-
-
-
-# def evidence_specialist(state: ClaimAssessmentState):
-
-#     claim = state["claim"]
-
-#     # Only SOP documents
-#     sops = [
-#         doc for doc in state["retrieved_evidence"]
-#         if doc["document_id"].startswith("SOP-")
-#     ]
-
-#     context = "\n\n".join(
-#         f"Document: {doc['document_id']}\n"
-#         f"Page: {doc['page']}\n"
-#         f"Content: {doc['content']}"
-#         for doc in sops
-#     )
-
-#     prompt = f"""
-#     You are a motor insurance evidence specialist.
-
-#     Claim details:
-#     {claim}
-
-#     Retrieved SOP documents:
-#     {context}
-
-#     Identify:
-#     1. Required evidence according to the SOPs
-#     2. Evidence already present
-#     3. Missing or conditional evidence
-#     4. Next process step
-#     5. Supporting document IDs and pages
-
-#     Use only the provided claim details and SOPs.
-#     Do not invent evidence requirements.
-#     Do not decide policy coverage.
-#     Do not approve or reject claims.
-
-#     If information is insufficient, clearly mention it.
-#     """
-
-#     response = llm.invoke(prompt)
-
-#     findings = state.get("specialist_findings", {}).copy()
-#     findings["evidence"] = response.content
-
-#     return {
-#         "specialist_findings": findings
-#     }
-
-
-
-
-# def assessment_coordinator(state: ClaimAssessmentState):
-
-#     findings = state.get("specialist_findings", {})
-
-#     report = state["preliminary_report"].copy()
-
-#     # Add specialist findings to existing report
-#     report["policy_specialist"] = findings.get("policy")
-#     report["evidence_specialist"] = findings.get("evidence")
-
-#     return {
-#         "preliminary_report": report,
-#         "status": "specialists_completed"
-#     }
