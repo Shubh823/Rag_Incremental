@@ -1,3 +1,4 @@
+# python -m tests.evaluation.evaluate_answers
 import json
 from pathlib import Path
 
