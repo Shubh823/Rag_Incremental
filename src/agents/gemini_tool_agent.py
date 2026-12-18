@@ -58,13 +58,13 @@ llm = ChatGoogleGenerativeAI(
 # Register all available tools
 # --------------------------------------------------
 
+
 tools = [
     get_claim_details,
     lookup_policy_coverage,
     calculate_repair_estimate,
     search_knowledge
 ]
-
 
 # --------------------------------------------------
 # Create the AI agent

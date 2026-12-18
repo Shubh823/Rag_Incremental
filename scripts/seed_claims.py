@@ -1,9 +1,11 @@
+# to run the file
+# python -m scripts.create_emmbedings
+
 import json
 from pathlib import Path
 
 from src.database.database import SessionLocal, Base, engine
 from src.database.models import Claim
-
 
 
 # Project root

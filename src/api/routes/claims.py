@@ -150,8 +150,10 @@ def preliminary_assessment(claim_id: str, role: str | None = Header(default=None
         {"claim_id": claim_id, "role": role, "workflow_mode": "assessment"},
         config={"configurable": {"thread_id": str(uuid4())}, "recursion_limit": 15},
     )
+
     if result["status"] == "claim_not_found":
         raise HTTPException(404, "Claim not found")
+    
     return {"claim_id": claim_id, "status": result["status"],
             "preliminary_report": result.get("preliminary_report")}
 
@@ -171,6 +173,7 @@ def submit_for_review(claim_id: str, user_id: str = Header()):
         {"claim_id": claim_id, "role": "claims_officer", "workflow_mode": "human_review"},
         config=config,
     )
+    
     if result["status"] == "claim_not_found":
         raise HTTPException(404, "Claim not found")
     if not result.get("__interrupt__"):

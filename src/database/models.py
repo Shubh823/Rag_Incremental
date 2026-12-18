@@ -22,8 +22,7 @@ class Message(Base):
     role = Column(String)
     content = Column(String)
 
-
-    from sqlalchemy import JSON, Date
+from sqlalchemy import JSON, Date
 
 
 class Claim(Base):
