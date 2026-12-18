@@ -636,14 +636,11 @@ def render_specialist_findings(report):
 # Preliminary Assessment Report
 # ==================================================
 
+
 def render_report(report):
 
     if not report:
-
-        st.info(
-            "No preliminary assessment is available for this claim yet."
-        )
-
+        st.info("No preliminary assessment is available for this claim yet.")
         return
 
     st.subheader("Preliminary assessment")
@@ -655,43 +652,63 @@ def render_report(report):
     a, b, c = st.columns(3)
 
     with a:
-        info_card(
-            "Claim",
-            report.get("claim_id") or "N/A"
-        )
+        info_card("Claim", report.get("claim_id") or "N/A")
 
     with b:
-        info_card(
-            "Coverage",
-            report.get("coverage_result"),
-            status=True
-        )
+        info_card("Coverage", report.get("coverage_result"), status=True)
 
     estimate = report.get("estimate") or {}
 
     with c:
-        info_card(
-            "Indicative repair cost",
-            money(estimate.get("total_estimate"))
-        )
+        info_card("Indicative repair cost", money(estimate.get("total_estimate")))
 
     st.markdown("**Incident summary**")
-
-    st.write(
-        report.get("summary")
-        or "Not available"
-    )
+    st.write(report.get("summary") or "Not available")
 
     st.markdown("**Policy explanation**")
+    st.write(report.get("policy_reason") or "Not available")
 
-    st.write(
-        report.get("policy_reason")
-        or "Not available"
-    )
+    # ----------------------------------------------
+    # New Policy Details
+    # ----------------------------------------------
+
+    st.divider()
+    st.markdown("### Policy Details")
+
+    a, b = st.columns(2)
+
+    with a:
+
+        active = report.get("policy_active_on_date")
+
+        if active is True:
+            active_status = "Active"
+        elif active is False:
+            active_status = "Inactive"
+        else:
+            active_status = "Not available"
+
+        info_card("Policy active on incident date", active_status)
+
+    with b:
+        info_card("Policy number", report.get("policy_number") or "N/A")
+
+    with st.expander("📄 Policy rules and supporting documents"):
+
+        st.markdown("**Applicable Rule IDs**")
+        evidence_list(report.get("rule_ids"))
+
+        st.markdown("**Source Document IDs**")
+        evidence_list(report.get("source_document_ids"))
+
+        st.markdown("**Rule Categories Checked**")
+        evidence_list(report.get("exclusions_checked"))
 
     # ----------------------------------------------
     # Repair estimate
     # ----------------------------------------------
+
+    st.divider()
 
     if estimate:
 
@@ -702,19 +719,13 @@ def render_report(report):
                 ("Labour", "labour_cost"),
                 ("Subtotal", "subtotal"),
                 ("Tax", "tax_amount"),
-                ("Total", "total_estimate")
+                ("Total", "total_estimate"),
             ]
 
             for title, key in fields:
 
-                if isinstance(
-                    estimate.get(key),
-                    (int, float)
-                ):
-
-                    st.write(
-                        f"**{title}:** {money(estimate[key])}"
-                    )
+                if isinstance(estimate.get(key), (int, float)):
+                    st.write(f"**{title}:** {money(estimate[key])}")
 
             st.caption(
                 estimate.get("calculation_note")
@@ -730,32 +741,20 @@ def render_report(report):
     a, b = st.columns(2)
 
     with a:
-
         st.markdown("**Missing evidence recorded in claim**")
-
-        evidence_list(
-            report.get("missing_information")
-        )
+        evidence_list(report.get("missing_information"))
 
     with b:
-
         st.markdown("**Conditional evidence**")
-
-        evidence_list(
-            report.get("conditional_evidence")
-        )
+        evidence_list(report.get("conditional_evidence"))
 
     # ----------------------------------------------
-    # New multi-agent specialist analysis
+    # Multi-agent specialist analysis
     # ----------------------------------------------
 
-    if (
-        report.get("policy_specialist")
-        or report.get("evidence_specialist")
-    ):
+    if report.get("policy_specialist") or report.get("evidence_specialist"):
 
         st.divider()
-
         render_specialist_findings(report)
 
     # ----------------------------------------------
@@ -768,9 +767,7 @@ def render_report(report):
 
         st.divider()
 
-        with st.expander(
-            f"📚 Supporting evidence ({len(passages)} passages)"
-        ):
+        with st.expander(f"📚 Supporting evidence ({len(passages)} passages)"):
 
             for index, item in enumerate(passages, 1):
 
@@ -779,24 +776,13 @@ def render_report(report):
 
                 page = item.get("page")
 
-                location = (
-                    f" · Page {page + 1}"
-                    if isinstance(page, int)
-                    else ""
-                )
+                location = f" · Page {page + 1}" if isinstance(page, int) else ""
 
-                document_id = (
-                    item.get("document_id")
-                    or "Document"
-                )
+                document_id = item.get("document_id") or "Document"
 
-                st.markdown(
-                    f"**{index}. {document_id}{location}**"
-                )
+                st.markdown(f"**{index}. {document_id}{location}**")
 
-                st.caption(
-                    item.get("content") or ""
-                )
+                st.caption(item.get("content") or "")
 
     # ----------------------------------------------
     # Human decision
@@ -807,18 +793,13 @@ def render_report(report):
     if isinstance(human, dict):
 
         st.divider()
-
         st.markdown("### Human Review Decision")
 
         st.markdown(
-            f"**Decision:** {pill(human.get('decision'))}",
-            unsafe_allow_html=True
+            f"**Decision:** {pill(human.get('decision'))}", unsafe_allow_html=True
         )
 
-        st.write(
-            "**Reason:**",
-            human.get("reason") or "Not provided"
-        )
+        st.write("**Reason:**", human.get("reason") or "Not provided")
 
     st.divider()
 
@@ -886,8 +867,6 @@ def assessment_panel(claim_id, role, saved_report=None):
     report = st.session_state.get(key) or saved_report
 
     render_report(report)
-
-
 
 
 # ==================================================

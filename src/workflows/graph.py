@@ -14,24 +14,21 @@ from src.workflows.state import ClaimAssessmentState
 from src.workflows.nodes import (
     load_claim,
     check_policy,
-    retrieve_evidence,
+    retrieve_knowledge,
     calculate_estimate,
     prepare_assessment,
     set_assessment_status,
-
     # Multi-agent nodes
     specialist_supervisor,
     policy_specialist,
     evidence_specialist,
     assessment_coordinator,
-
     # Human review nodes
     create_review_request,
     await_human_review,
     apply_review_decision,
-    finalise_case
+    finalise_case,
 )
-
 
 # --------------------------------------------------
 # Logging configuration
@@ -135,28 +132,24 @@ builder = StateGraph(ClaimAssessmentState)
 # --------------------------------------------------
 
 nodes = {
-
     # Existing assessment nodes
     "load_claim": load_claim,
     "check_policy": check_policy,
-    "retrieve_evidence": retrieve_evidence,
+    "retrieve_evidence": retrieve_knowledge,
     "calculate_estimate": calculate_estimate,
     "prepare_assessment": prepare_assessment,
-
     # Multi-agent nodes
     "specialist_supervisor": specialist_supervisor,
     "policy_specialist": policy_specialist,
     "evidence_specialist": evidence_specialist,
     "assessment_coordinator": assessment_coordinator,
-
     # Assessment routing
     "set_assessment_status": set_assessment_status,
-
     # Existing HITL nodes
     "create_review_request": create_review_request,
     "await_human_review": await_human_review,
     "apply_review_decision": apply_review_decision,
-    "finalise_case": finalise_case
+    "finalise_case": finalise_case,
 }
 
 

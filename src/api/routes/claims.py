@@ -104,6 +104,7 @@ def get_claim(claim_id: str, user_id: str = "user_01"):
             "assigned_team": claim.assigned_team,
             "evidence_present": claim.evidence_present,
             "evidence_missing": claim.evidence_missing,
+            "preliminary_report": claim.preliminary_assessment,
             **review_info(claim_id),
         }
 

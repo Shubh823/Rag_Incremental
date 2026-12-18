@@ -53,32 +53,23 @@ def test_more_information_node():
 def test_original_recommendation_preserved():
 
     state = {
+        "claim_id": "CLM-1005",
         "status": "approved",
-
-        "preliminary_report": {
-            "claim_id": "CLM-1005"
-        },
-
-        "review_request": {
-            "recommendation": "needs_review"
-        },
-
+        "preliminary_report": {"claim_id": "CLM-1005"},
+        "review_request": {"recommendation": "needs_review"},
         "reviewer_decision": {
             "decision": "approve",
             "new_recommendation": None,
             "reviewer_id": "reviewer_01",
-            "reason": "Assessment reviewed and approved"
-        }
+            "reason": "Assessment reviewed and approved",
+        },
     }
 
     report = finalise_case(state)["preliminary_report"]
 
     assert report["original_recommendation"] == "needs_review"
-
     assert report["revised_recommendation"] is None
-
     assert report["human_decision"]["reviewer_id"] == "reviewer_01"
-
     assert report["claim_status"] == "approved"
 
 

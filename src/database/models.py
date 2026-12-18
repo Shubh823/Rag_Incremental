@@ -1,4 +1,3 @@
-
 from src.database.database import Base
 from sqlalchemy import Column, Integer, String, ForeignKey, JSON
 from sqlalchemy import DateTime

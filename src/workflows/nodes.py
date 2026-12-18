@@ -14,6 +14,9 @@ from src.tools.estimates import calculate_repair_estimate
 from src.tools.knowledge import search_knowledge_for_graph
 
 
+from src.database.database import SessionLocal
+from src.database.models import Claim
+
 load_dotenv()
 
 
@@ -109,7 +112,8 @@ def check_policy(state: ClaimAssessmentState):
 # 3. Retrieve Evidence
 # --------------------------------------------------
 
-def retrieve_evidence(state: ClaimAssessmentState):
+
+def retrieve_knowledge(state: ClaimAssessmentState):
 
     claim = state["claim"]
 
@@ -180,6 +184,7 @@ def calculate_estimate(state: ClaimAssessmentState):
 # 5. Prepare Preliminary Assessment
 # --------------------------------------------------
 
+
 def prepare_assessment(state: ClaimAssessmentState):
 
     claim = state["claim"]
@@ -196,7 +201,6 @@ def prepare_assessment(state: ClaimAssessmentState):
 
         if item == "police_report_if_required":
             conditional_missing.append(item)
-
         else:
             mandatory_missing.append(item)
 
@@ -204,27 +208,33 @@ def prepare_assessment(state: ClaimAssessmentState):
         "claim_id": state["claim_id"],
         "claim_status": claim["claim_status"],
         "summary": claim["reported_description"],
-        "coverage_result": (
-            policy["coverage_result"]
-            if policy
-            else "needs_review"
-        ),
+        # Existing policy information
+        "coverage_result": (policy["coverage_result"] if policy else "needs_review"),
         "policy_reason": (
-            policy["reason"]
-            if policy
-            else "Policy information unavailable"
+            policy["reason"] if policy else "Policy information unavailable"
         ),
+        # New policy information
+        "policy_number": (policy.get("policy_number") if policy else None),
+        "policy_active_on_date": (
+            policy.get("policy_active_on_date") if policy else None
+        ),
+        "rule_ids": (policy.get("rule_ids", []) if policy else []),
+        "source_document_ids": (
+            policy.get("source_document_ids", []) if policy else []
+        ),
+        "exclusions_checked": (policy.get("exclusions_checked", []) if policy else []),
+        # Existing assessment information
         "retrieved_evidence": evidence,
         "missing_information": missing,
         "conditional_evidence": conditional_missing,
         "estimate": estimate,
-        "recommendation": "Requires human review"
+        "recommendation": "Requires human review",
     }
 
     return {
         "preliminary_report": report,
         "missing_information": mandatory_missing,
-        "status": "assessment_prepared"
+        "status": "assessment_prepared",
     }
 
 
@@ -426,32 +436,34 @@ def assessment_coordinator(state: ClaimAssessmentState):
 # 10. Determine Assessment Route
 # --------------------------------------------------
 
-def route_assessment(state: ClaimAssessmentState):
-
-    if state["claim"] is None:
-        return "claim_not_found"
-
-    policy = state["policy_result"]
-
-    if policy is None:
-        return "needs_review"
-
-    if policy["rule_id"] in ["PERIOD-001", "CANCEL-001"]:
-        return "needs_review"
-
-    if state["missing_information"]:
-        return "needs_information"
-
-    return "ready_for_human_review"
-
 
 def set_assessment_status(state: ClaimAssessmentState):
 
-    route = route_assessment(state)
+    if state["claim"] is None:
+        status = "claim_not_found"
 
-    return {
-        "status": route
-    }
+    elif state["policy_result"] is None:
+        status = "needs_review"
+
+    elif state["policy_result"]["rule_id"] in ["PERIOD-001", "CANCEL-001"]:
+        status = "needs_review"
+
+    elif state["missing_information"]:
+        status = "needs_information"
+
+    else:
+        status = "ready_for_human_review"
+
+    # Save completed preliminary assessment
+    with SessionLocal() as db:
+
+        claim = db.get(Claim, state["claim_id"])
+
+        if claim:
+            claim.preliminary_assessment = state["preliminary_report"]
+            db.commit()
+
+    return {"status": status}
 
 
 # --------------------------------------------------
@@ -539,6 +551,15 @@ def finalise_case(state: ClaimAssessmentState):
         if decision["decision"] == "override"
         else None
     )
+
+    with SessionLocal() as db:
+
+        claim = db.get(Claim, state["claim_id"])
+
+        if claim:
+            claim.preliminary_assessment = report
+            claim.claim_status = state["status"]
+            db.commit()
 
     return {
         "preliminary_report": report
