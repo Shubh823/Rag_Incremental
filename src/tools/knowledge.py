@@ -1,4 +1,3 @@
-
 from langchain_core.tools import tool
 from src.retrieval.retriever import retrieve_documents
 
@@ -8,8 +7,27 @@ def search_knowledge(question: str, role: str) -> str:
     """
     Search the motor insurance knowledge base.
 
-    Use this tool for insurance coverage, policy conditions,
-    exclusions, claim procedures and required documents.
+    The knowledge base contains three document categories:
+
+    1. Policy documents:
+       Coverage conditions, exclusions, limitations and policy rules.
+
+    2. Standard Operating Procedures (SOPs):
+       Claim processing steps, required evidence, documentation
+       requirements and human review procedures.
+
+    3. Historical claim documents:
+       Previous claim examples, incident details and recorded outcomes.
+
+    Use this tool when users ask about insurance policies,
+    coverage, exclusions, claim procedures, required documents,
+    historical claims or similar past incidents.
+
+    Important:
+    - Policy documents are authoritative for policy coverage.
+    - SOP documents are authoritative for claim procedures.
+    - Historical claims are examples only, not policy authority.
+    - Never use historical outcomes to approve or reject a claim.
 
     The role identifies the user's document access level:
     - claims_officer

@@ -508,6 +508,7 @@ def await_human_review(state: ClaimAssessmentState):
 # 13. Apply Reviewer Decision
 # --------------------------------------------------
 
+
 def apply_review_decision(state: ClaimAssessmentState):
 
     decision = state["reviewer_decision"]["decision"]
@@ -518,14 +519,13 @@ def apply_review_decision(state: ClaimAssessmentState):
     elif decision == "request_more_information":
         status = "needs_more_information"
 
-    else:
-        raise ValueError(
-            f"Invalid reviewer decision: {decision}"
-        )
+    elif decision == "reject":
+        status = "rejected"
 
-    return {
-        "status": status
-    }
+    else:
+        raise ValueError(f"Invalid reviewer decision: {decision}")
+
+    return {"status": status}
 
 
 # --------------------------------------------------
