@@ -2,7 +2,7 @@ from datetime import datetime
 
 from src.database.database import SessionLocal, Base, engine
 from src.database.models import Review, ReviewAudit
-
+from sqlalchemy.exc import IntegrityError
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -28,16 +28,28 @@ def save_review(review_id, claim_id, thread_id, recommendation):
 
     with SessionLocal() as db:
 
+        existing = db.query(Review).filter(Review.claim_id == claim_id).first()
+
+        if existing:
+            return False
+
         review = Review(
             review_id=review_id,
             claim_id=claim_id,
             thread_id=thread_id,
             status="pending_human_review",
-            recommendation=recommendation
+            recommendation=recommendation,
         )
 
         db.add(review)
-        db.commit()
+
+        try:
+            db.commit()
+            return True
+
+        except IntegrityError:
+            db.rollback()
+            return False
 
 
 def get_review(review_id):

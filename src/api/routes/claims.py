@@ -154,34 +154,59 @@ def preliminary_assessment(claim_id: str, role: str | None = Header(default=None
 
     if result["status"] == "claim_not_found":
         raise HTTPException(404, "Claim not found")
-    
+
     return {"claim_id": claim_id, "status": result["status"],
             "preliminary_report": result.get("preliminary_report")}
 
 
 @router.post("/claims/{claim_id}/submit-for-review")
 def submit_for_review(claim_id: str, user_id: str = Header()):
+
     if USERS.get(user_id) != "claims_officer":
         raise HTTPException(403, "Only claims officers can submit")
+
+    # Check whether this claim already has a review
     existing = get_claim_review(claim_id)
-    if existing and existing["status"] == "pending_human_review":
-        return {"claim_id": claim_id, "review_id": existing["review_id"],
-                "status": "pending_human_review"}
+
+    if existing:
+        raise HTTPException(
+            409, "This claim has already been submitted for human review"
+        )
 
     thread_id = str(uuid4())
+
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 15}
+
     result = graph.invoke(
-        {"claim_id": claim_id, "role": "claims_officer", "workflow_mode": "human_review"},
+        {
+            "claim_id": claim_id,
+            "role": "claims_officer",
+            "workflow_mode": "human_review",
+        },
         config=config,
     )
-    
+
     if result["status"] == "claim_not_found":
         raise HTTPException(404, "Claim not found")
+
     if not result.get("__interrupt__"):
         raise HTTPException(500, "Workflow did not pause for review")
+
     review = result["review_request"]
-    save_review(review["review_id"], claim_id, thread_id, review["recommendation"])
-    return {"claim_id": claim_id, "review_id": review["review_id"], "status": "pending_human_review"}
+
+    # Save review only if the database allows it
+    saved = save_review(
+        review["review_id"], claim_id, thread_id, review["recommendation"]
+    )
+
+    if not saved:
+        raise HTTPException(409, "This claim already has a human review")
+
+    return {
+        "claim_id": claim_id,
+        "review_id": review["review_id"],
+        "status": "pending_human_review",
+    }
 
 
 # Static /reviews/pending must be registered before /reviews/{review_id}.

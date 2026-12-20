@@ -1,7 +1,13 @@
-from src.database.database import Base
-from sqlalchemy import Column, Integer, String, ForeignKey, JSON
-from sqlalchemy import DateTime
 from datetime import datetime
+
+from sqlalchemy import Column, Integer, String, ForeignKey, JSON, DateTime
+
+from src.database.database import Base
+
+# ==================================================
+# Chat
+# ==================================================
+
 
 class Chat(Base):
 
@@ -10,6 +16,11 @@ class Chat(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(String)
     title = Column(String)
+
+
+# ==================================================
+# Message
+# ==================================================
 
 
 class Message(Base):
@@ -21,7 +32,10 @@ class Message(Base):
     role = Column(String)
     content = Column(String)
 
-from sqlalchemy import JSON, Date
+
+# ==================================================
+# Claim
+# ==================================================
 
 
 class Claim(Base):
@@ -45,8 +59,15 @@ class Claim(Base):
 
     evidence_present = Column(JSON)
     evidence_missing = Column(JSON)
+
     preliminary_assessment = Column(JSON, nullable=True)
+
     user_id = Column(String, default="user_01")
+
+
+# ==================================================
+# Human Review
+# ==================================================
 
 
 class Review(Base):
@@ -54,7 +75,10 @@ class Review(Base):
     __tablename__ = "reviews"
 
     review_id = Column(String, primary_key=True)
-    claim_id = Column(String)
+
+    # Only one review is allowed per claim
+    claim_id = Column(String, unique=True, nullable=False)
+
     thread_id = Column(String)
     status = Column(String)
     recommendation = Column(String)
@@ -64,6 +88,11 @@ class Review(Base):
 
     created_at = Column(DateTime, default=datetime.now)
     decided_at = Column(DateTime)
+
+
+# ==================================================
+# Review Audit
+# ==================================================
 
 
 class ReviewAudit(Base):
@@ -85,3 +114,29 @@ class ReviewAudit(Base):
     revised_recommendation = Column(String)
 
     created_at = Column(DateTime, default=datetime.now)
+
+
+# we have two review tables becouse, if suppose the claim was rejected and again sen for review so the review table was
+# show the currunt state if review while review audit was to save all the chnages happen to review and when all
+# changes happen Since our current KnowledgeHub supports:
+
+# One reviewer
+# One decision per review
+# No repeated review cycles
+# No override
+
+
+# 3. Why keeping two tables is better
+
+# The important difference is:
+
+# Review = Current state
+
+# ReviewAudit = Historical record
+
+# Suppose we later support:
+
+# Reviewer requests additional documents.
+# Officer submits missing documents.
+# Reviewer examines the claim again.
+# Reviewer approves or rejects it.

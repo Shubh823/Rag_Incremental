@@ -830,10 +830,15 @@ def render_claim_details(claim, *, officer=False):
         ["📋 Incident", "🧾 Assessment", "✅ Human review"]
     )
 
+    # ----------------------------------------------
+    # Incident tab
+    # ----------------------------------------------
+
     with incident:
 
         st.write(
-            "**Description:**", claim.get("reported_description") or "Not available"
+            "**Description:**",
+            claim.get("reported_description") or "Not available"
         )
 
         st.write("**Date:**", claim.get("incident_date") or "N/A")
@@ -841,12 +846,16 @@ def render_claim_details(claim, *, officer=False):
         st.write("**Vehicle:**", claim.get("vehicle_type") or "N/A")
 
         st.write(
-            "**Damage:**", str(claim.get("damage_type") or "N/A").replace("_", " ")
+            "**Damage:**",
+            str(claim.get("damage_type") or "N/A").replace("_", " ")
         )
 
         st.write("**Severity:**", claim.get("severity") or "N/A")
 
-        st.write("**Reported amount:**", money(claim.get("estimated_damage_amount")))
+        st.write(
+            "**Reported amount:**",
+            money(claim.get("estimated_damage_amount"))
+        )
 
         a, b = st.columns(2)
 
@@ -858,6 +867,10 @@ def render_claim_details(claim, *, officer=False):
             st.markdown("**Evidence missing**")
             evidence_list(claim.get("evidence_missing"))
 
+    # ----------------------------------------------
+    # Assessment tab
+    # ----------------------------------------------
+
     with assessment:
 
         assessment_panel(
@@ -866,9 +879,16 @@ def render_claim_details(claim, *, officer=False):
             claim.get("preliminary_report"),
         )
 
+    # ----------------------------------------------
+    # Human review tab
+    # ----------------------------------------------
+
     with review:
 
-        st.write("**Review ID:**", claim.get("review_id") or "Not assigned")
+        st.write(
+            "**Review ID:**",
+            claim.get("review_id") or "Not assigned"
+        )
 
         if claim.get("reviewer_decision"):
 
@@ -877,7 +897,10 @@ def render_claim_details(claim, *, officer=False):
                 unsafe_allow_html=True,
             )
 
-            st.write("**Reason:**", claim.get("reviewer_reason") or "Not provided")
+            st.write(
+                "**Reason:**",
+                claim.get("reviewer_reason") or "Not provided"
+            )
 
         elif claim.get("review_status") == "pending_human_review":
 
@@ -887,6 +910,7 @@ def render_claim_details(claim, *, officer=False):
 
             st.info("No reviewer decision recorded yet.")
 
+        # Only allow first-time submission
         if officer and claim.get("review_status") == "not_submitted":
 
             st.caption(
@@ -894,22 +918,40 @@ def render_claim_details(claim, *, officer=False):
                 "workflow and creates a reviewer task."
             )
 
+            submit_key = f"submitting_{claim_id}"
+
             if st.button(
-                "Submit for human review", type="primary", key=f"submit_{claim_id}"
+                "Submit for human review",
+                type="primary",
+                key=f"submit_{claim_id}",
+                disabled=st.session_state.get(submit_key, False)
             ):
 
-                result = api(
-                    "POST",
-                    f"/claims/{claim_id}/submit-for-review",
-                    user_header="officer_01",
-                )
+                st.session_state[submit_key] = True
 
-                if result:
+                try:
 
-                    st.toast(f"Review submitted: {result.get('review_id')}", icon="✅")
+                    with st.spinner(
+                        "Submitting claim for human review..."
+                    ):
 
-                    st.rerun()
+                        result = api(
+                            "POST",
+                            f"/claims/{claim_id}/submit-for-review",
+                            user_header="officer_01",
+                        )
 
+                    if result:
+
+                        st.success(
+                            f"Review submitted: {result.get('review_id')}"
+                        )
+
+                        st.rerun()
+
+                finally:
+
+                    st.session_state[submit_key] = False
 
 # ==================================================
 # Claims Dashboard
